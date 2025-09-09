@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-hidden md:max-w-2xl my-8">
+    <div class="p-8">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{{ title }}</h1>
+            <a href="{{ url_for('study.timetable') }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300">
+                Back to Timetable
+            </a>
+        </div>
+        
+        <form method="POST" action="">
+            {{ form.hidden_tag() }}
+            
+            <div class="mb-4">
+                {{ form.subject.label(class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1") }}
+                {{ form.subject(class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white") }}
+                {% if form.subject.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.subject.errors[0] }}</p>
+                {% endif %}
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    {{ form.start_date.label(class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1") }}
+                    {{ form.start_date(class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white") }}
+                    {% if form.start_date.errors %}
+                        <p class="mt-1 text-sm text-red-600">{{ form.start_date.errors[0] }}</p>
+                    {% endif %}
+                </div>
+                
+                <div>
+                    {{ form.end_date.label(class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1") }}
+                    {{ form.end_date(class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white") }}
+                    {% if form.end_date.errors %}
+                        <p class="mt-1 text-sm text-red-600">{{ form.end_date.errors[0] }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    {{ form.start_time.label(class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1") }}
+                    {{ form.start_time(class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white") }}
+                    {% if form.start_time.errors %}
+                        <p class="mt-1 text-sm text-red-600">{{ form.start_time.errors[0] }}</p>
+                    {% endif %}
+                </div>
+                
+                <div>
+                    {{ form.end_time.label(class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1") }}
+                    {{ form.end_time(class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white") }}
+                    {% if form.end_time.errors %}
+                        <p class="mt-1 text-sm text-red-600">{{ form.end_time.errors[0] }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                {{ form.color.label(class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1") }}
+                <div class="flex items-center">
+                    {{ form.color(class="h-10 w-16 rounded border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600") }}
+                    <div class="ml-2 w-8 h-8 rounded border border-gray-300" id="colorPreview" data-color="{{ form.color.data|default('#3b82f6') }}"></div>
+                </div>
+                {% if form.color.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.color.errors[0] }}</p>
+                {% endif %}
+            </div>
+            
+            <div class="mb-6">
+                {{ form.notes.label(class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1") }}
+                {{ form.notes(rows=3, class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white") }}
+                {% if form.notes.errors %}
+                    <p class="mt-1 text-sm text-red-600">{{ form.notes.errors[0] }}</p>
+                {% endif %}
+            </div>
+            
+            <div class="flex items-center justify-between">
+                {{ form.submit(class="bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500") }}
+                
+                {% if request.endpoint == 'study.edit_scheduled_session' %}
+                <button type="button" 
+                        onclick="if(confirm('Are you sure you want to delete this scheduled session?')) { document.getElementById('delete-form').submit(); }"
+                        class="bg-red-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                    Delete
+                </button>
+                {% endif %}
+            </div>
+        </form>
+        
+        {% if request.endpoint == 'study.edit_scheduled_session' %}
+        <form id="delete-form" 
+              action="{{ url_for('study.delete_scheduled_session', session_id=session_id) }}" 
+              method="POST" 
+              class="hidden">
+            <input type="hidden" name="_method" value="DELETE">
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<style>
+    #colorPreview {
+        background-color: var(--color-preview, #3b82f6);
+    }
+</style>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set initial color preview and set up color picker
+        const colorPreview = document.getElementById('colorPreview');
+        const colorInput = document.getElementById('color');
+        
+        if (colorPreview) {
+            const initialColor = colorPreview.getAttribute('data-color');
+            if (initialColor) {
+                colorPreview.style.setProperty('--color-preview', initialColor);
+            }
+        }
+        
+        // Color picker functionality
+        if (colorInput && colorPreview) {
+            colorInput.addEventListener('input', function() {
+                colorPreview.style.setProperty('--color-preview', this.value);
+            });
+        }
+        
+        // Time and date handling
+        const startDateInput = document.getElementById('start_date');
+        const endDateInput = document.getElementById('end_date');
+        const startTimeInput = document.getElementById('start_time');
+        const endTimeInput = document.getElementById('end_time');
+        
+        // Set default end date to start date if not set
+        if (startDateInput && endDateInput && !endDateInput.value) {
+            endDateInput.value = startDateInput.value;
+        }
+        
+        // Auto-update end date when start date changes
+        if (startDateInput && endDateInput) {
+            startDateInput.addEventListener('change', function() {
+                if (!endDateInput.value || new Date(endDateInput.value) < new Date(this.value)) {
+                    endDateInput.value = this.value;
+                }
+            });
+        }
+        
+        // Auto-set end time when start time changes
+        if (startTimeInput && endTimeInput) {
+            startTimeInput.addEventListener('change', function() {
+                if (!endTimeInput.value) {
+                    const startTime = new Date(`2000-01-01T${this.value}`);
+                    startTime.setHours(startTime.getHours() + 1);
+                    
+                    // Format the time as HH:MM
+                    const hours = String(startTime.getHours()).padStart(2, '0');
+                    const minutes = String(startTime.getMinutes()).padStart(2, '0');
+                    endTimeInput.value = `${hours}:${minutes}`;
+                }
+            });
+            
+            // Validate end time
+            endTimeInput.addEventListener('change', function() {
+                if (startDateInput.value && endDateInput.value && startTimeInput.value && endTimeInput.value) {
+                    const startDateTime = new Date(`${startDateInput.value}T${startTimeInput.value}`);
+                    const endDateTime = new Date(`${endDateInput.value}T${endTimeInput.value}`);
+                    
+                    if (endDateTime <= startDateTime) {
+                        alert('End date/time must be after start date/time');
+                        endTimeInput.value = '';
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

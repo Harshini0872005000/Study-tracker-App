@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}Pomodoro Timer - Study Tracker{% endblock %}
+
+{% block content %}
+<div class="py-12">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-extrabold text-gray-900 sm:text-5xl sm:tracking-tight lg:text-6xl">
+                Pomodoro Timer
+            </h1>
+            <p class="mt-3 max-w-md mx-auto text-base text-gray-500 sm:text-lg md:mt-5 md:text-xl md:max-w-3xl">
+                Boost your productivity with the Pomodoro technique.
+            </p>
+        </div>
+
+        <div class="bg-white shadow-xl rounded-2xl p-6">
+            <!-- Timer Display -->
+            <div class="flex justify-center mb-8">
+                <div class="relative w-64 h-64">
+                    <svg class="w-full h-full" viewBox="0 0 200 200">
+                        <circle cx="100" cy="100" r="90" fill="none" stroke="#e5e7eb" stroke-width="12"/>
+                        <circle id="progress-circle" cx="100" cy="100" r="90" fill="none" 
+                                stroke="#4f46e5" stroke-width="12" stroke-dasharray="565.4866776461628" 
+                                stroke-dashoffset="0" transform="rotate(-90 100 100)"
+                                class="transition-all duration-1000 ease-linear"/>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <div id="timer" class="text-5xl font-bold text-gray-900">25:00</div>
+                        <div id="timer-status" class="mt-2 text-lg text-gray-500">Ready to start</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex justify-center space-x-4 mb-8">
+                <button id="start-timer" class="px-6 py-3 bg-indigo-600 text-white rounded-lg shadow-md hover:bg-indigo-700">
+                    <i class="fas fa-play mr-2"></i> Start
+                </button>
+                <button id="pause-timer" class="px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-lg shadow-sm hover:bg-gray-50 hidden">
+                    <i class="fas fa-pause mr-2"></i> Pause
+                </button>
+                <button id="reset-timer" class="px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-lg shadow-sm hover:bg-gray-50">
+                    <i class="fas fa-redo mr-2"></i> Reset
+                </button>
+            </div>
+
+            <!-- Settings -->
+            <div class="border-t border-gray-200 pt-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">Timer Settings</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label for="work-duration" class="block text-sm font-medium text-gray-700 mb-1">
+                            Work (minutes)
+                        </label>
+                        <input type="number" id="work-duration" min="1" max="120" value="25" 
+                               class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="break-duration" class="block text-sm font-medium text-gray-700 mb-1">
+                            Short Break (minutes)
+                        </label>
+                        <input type="number" id="break-duration" min="1" max="30" value="5" 
+                               class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="long-break-duration" class="block text-sm font-medium text-gray-700 mb-1">
+                            Long Break (minutes)
+                        </label>
+                        <input type="number" id="long-break-duration" min="1" max="60" value="15" 
+                               class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // DOM Elements
+    const timerDisplay = document.getElementById('timer');
+    const timerStatus = document.getElementById('timer-status');
+    const progressCircle = document.getElementById('progress-circle');
+    const startButton = document.getElementById('start-timer');
+    const pauseButton = document.getElementById('pause-timer');
+    const resetButton = document.getElementById('reset-timer');
+    const workDurationInput = document.getElementById('work-duration');
+    const breakDurationInput = document.getElementById('break-duration');
+    const longBreakDurationInput = document.getElementById('long-break-duration');
+    
+    // Timer Variables
+    let timer;
+    let timeLeft = 25 * 60; // 25 minutes in seconds
+    let totalSeconds = 25 * 60;
+    let isRunning = false;
+    let isBreak = false;
+    let pomodorosCompleted = 0;
+    
+    // Initialize the timer display
+    updateDisplay();
+    
+    // Event Listeners
+    startButton.addEventListener('click', startTimer);
+    pauseButton.addEventListener('click', pauseTimer);
+    resetButton.addEventListener('click', resetTimer);
+    
+    // Timer Functions
+    function startTimer() {
+        if (!isRunning) {
+            isRunning = true;
+            timer = setInterval(updateTimer, 1000);
+            
+            startButton.classList.add('hidden');
+            pauseButton.classList.remove('hidden');
+            
+            timerStatus.textContent = isBreak ? 'Break time!' : 'Focus on your task!';
+        }
+    }
+    
+    function pauseTimer() {
+        if (isRunning) {
+            clearInterval(timer);
+            isRunning = false;
+            
+            startButton.classList.remove('hidden');
+            pauseButton.classList.add('hidden');
+            
+            timerStatus.textContent = 'Paused';
+        }
+    }
+    
+    function resetTimer() {
+        clearInterval(timer);
+        isRunning = false;
+        
+        if (isBreak) {
+            timeLeft = parseInt(breakDurationInput.value) * 60;
+        } else {
+            timeLeft = parseInt(workDurationInput.value) * 60;
+        }
+        
+        totalSeconds = timeLeft;
+        updateDisplay();
+        
+        startButton.classList.remove('hidden');
+        pauseButton.classList.add('hidden');
+        
+        timerStatus.textContent = 'Ready to start';
+    }
+    
+    function updateTimer() {
+        timeLeft--;
+        updateDisplay();
+        
+        if (timeLeft <= 0) {
+            clearInterval(timer);
+            isRunning = false;
+            
+            // Toggle between work and break
+            if (isBreak) {
+                // Break is over, back to work
+                isBreak = false;
+                timeLeft = parseInt(workDurationInput.value) * 60;
+                timerStatus.textContent = 'Break over! Time to focus!';
+            } else {
+                // Work is over, take a break
+                isBreak = true;
+                pomodorosCompleted++;
+                
+                // Check if it's time for a long break (every 4 pomodoros)
+                const isLongBreak = pomodorosCompleted % 4 === 0;
+                const breakMinutes = isLongBreak ? 
+                    parseInt(longBreakDurationInput.value) : 
+                    parseInt(breakDurationInput.value);
+                
+                timeLeft = breakMinutes * 60;
+                totalSeconds = timeLeft;
+                
+                const breakType = isLongBreak ? 'long break' : 'short break';
+                timerStatus.textContent = `Time for a ${breakType}!`;
+            }
+            
+            // Auto-start next session
+            setTimeout(startTimer, 1000);
+        }
+    }
+    
+    function updateDisplay() {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        
+        // Update timer display
+        timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        
+        // Update progress circle
+        if (progressCircle) {
+            const circumference = 2 * Math.PI * 90;
+            const offset = circumference - (timeLeft / totalSeconds) * circumference;
+            progressCircle.style.strokeDashoffset = offset;
+        }
+    }
+    
+    // Initialize timer with work duration
+    workDurationInput.addEventListener('change', function() {
+        if (!isRunning && !isBreak) {
+            timeLeft = parseInt(this.value) * 60;
+            totalSeconds = timeLeft;
+            updateDisplay();
+        }
+    });
+});
+</script>
+{% endblock %}

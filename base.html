@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Study Tracker{% endblock %}</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --color-bg: #f9fafb;
+            --color-bg-secondary: #ffffff;
+            --color-text: #111827;
+            --color-text-secondary: #4b5563;
+            --color-primary: #4f46e5;
+            --color-primary-hover: #4338ca;
+            --color-border: #e5e7eb;
+        }
+
+        .dark {
+            --color-bg: #111827;
+            --color-bg-secondary: #1f2937;
+            --color-text: #f9fafb;
+            --color-text-secondary: #9ca3af;
+            --color-primary: #6366f1;
+            --color-primary-hover: #4f46e5;
+            --color-border: #374151;
+        }
+
+        body {
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .sidebar {
+            min-height: calc(100vh - 4rem);
+        }
+        .content {
+            min-height: calc(100vh - 8rem);
+        }
+
+        /* Apply theme colors to common elements */
+        .bg-theme {
+            background-color: var(--color-bg);
+        }
+        .bg-theme-secondary {
+            background-color: var(--color-bg-secondary);
+        }
+        .text-theme {
+            color: var(--color-text);
+        }
+        .text-theme-secondary {
+            color: var(--color-text-secondary);
+        }
+        .border-theme {
+            border-color: var(--color-border);
+        }
+        .bg-primary {
+            background-color: var(--color-primary);
+        }
+        .hover\:bg-primary-hover:hover {
+            background-color: var(--color-primary-hover);
+        }
+
+        /* Pomodoro Timer Styles */
+        #pomodoro-container {
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        #pomodoro-container.hidden {
+            transform: translateX(calc(100% - 40px));
+            opacity: 0.7;
+        }
+        #pomodoro-container.hidden:hover {
+            opacity: 1;
+        }
+        #toggle-pomodoro {
+            transition: all 0.3s ease;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-theme text-theme transition-colors duration-200 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-indigo-600 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex">
+                    <div class="flex-shrink-0 flex items-center">
+                        <a href="{{ url_for('main.home') }}" class="text-white font-bold text-xl">Study Tracker</a>
+                    </div>
+                    <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
+                        {% if current_user.is_authenticated %}
+                        <a href="{{ url_for('main.dashboard') }}" class="border-transparent text-white hover:bg-indigo-700 hover:border-indigo-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Dashboard
+                        </a>
+                        <a href="{{ url_for('study.add_session') }}" class="border-transparent text-white hover:bg-indigo-700 hover:border-indigo-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Add Session
+                        </a>
+                        <a href="{{ url_for('study.view_sessions') }}" class="border-transparent text-white hover:bg-indigo-700 hover:border-indigo-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            My Sessions
+                        </a>
+                        <a href="{{ url_for('study.timetable') }}" class="border-transparent text-white hover:bg-indigo-700 hover:border-indigo-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Timetable
+                        </a>
+                        <a href="{{ url_for('main.pomodoro') }}" class="border-transparent text-white hover:bg-indigo-700 hover:border-indigo-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Pomodoro
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="hidden sm:ml-6 sm:flex sm:items-center space-x-4">
+                    <!-- Theme Toggle -->
+                    <button id="theme-toggle" type="button" class="p-2 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <i class="fas fa-sun dark:hidden"></i>
+                        <i class="fas fa-moon hidden dark:block"></i>
+                    </button>
+                    
+                    {% if current_user.is_authenticated %}
+                    <div class="ml-3 relative">
+                        <div>
+                            <button type="button" class="flex text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" id="user-menu-button" aria-expanded="false" aria-haspopup="true">
+                                <span class="sr-only">Open user menu</span>
+                                <div class="h-8 w-8 rounded-full bg-indigo-500 flex items-center justify-center text-white">
+                                    {{ current_user.username[0]|upper }}
+                                </div>
+                            </button>
+                        </div>
+                        <div class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white ring-1 ring-black ring-opacity-5 focus:outline-none hidden" role="menu" aria-orientation="vertical" id="user-menu">
+                            <a href="{{ url_for('auth.logout') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">Sign out</a>
+                        </div>
+                    </div>
+                    {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="text-white hover:bg-indigo-700 px-3 py-2 rounded-md text-sm font-medium">Login</a>
+                    <a href="{{ url_for('auth.register') }}" class="bg-indigo-700 text-white px-3 py-2 rounded-md text-sm font-medium hover:bg-indigo-800">Register</a>
+                    {% endif %}
+                </div>
+                <!-- Mobile menu button -->
+                <div class="-mr-2 flex items-center sm:hidden">
+                    <button type="button" class="inline-flex items-center justify-center p-2 rounded-md text-indigo-200 hover:text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white" aria-controls="mobile-menu" aria-expanded="false">
+                        <span class="sr-only">Open main menu</span>
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile menu, show/hide based on menu state. -->
+        <div class="sm:hidden hidden" id="mobile-menu">
+            <div class="pt-2 pb-3 space-y-1">
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('main.dashboard') }}" class="bg-indigo-700 text-white block px-3 py-2 rounded-md text-base font-medium">Dashboard</a>
+                <a href="{{ url_for('study.add_session') }}" class="text-white hover:bg-indigo-700 block px-3 py-2 rounded-md text-base font-medium">Add Session</a>
+                <a href="{{ url_for('study.view_sessions') }}" class="text-white hover:bg-indigo-700 block px-3 py-2 rounded-md text-base font-medium">My Sessions</a>
+                <a href="{{ url_for('study.timetable') }}" class="text-white hover:bg-indigo-700 block px-3 py-2 rounded-md text-base font-medium">Timetable</a>
+                <a href="{{ url_for('main.pomodoro') }}" class="text-white hover:bg-indigo-700 block px-3 py-2 rounded-md text-base font-medium">Pomodoro</a>
+                <a href="{{ url_for('auth.logout') }}" class="text-white hover:bg-indigo-700 block px-3 py-2 rounded-md text-base font-medium">Sign out</a>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="text-white hover:bg-indigo-700 block px-3 py-2 rounded-md text-base font-medium">Login</a>
+                <a href="{{ url_for('auth.register') }}" class="text-white hover:bg-indigo-700 block px-3 py-2 rounded-md text-base font-medium">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="rounded-md p-4 mb-4 {% if category == 'success' %}bg-green-50 text-green-800{% elif category == 'error' %}bg-red-50 text-red-800{% else %}bg-blue-50 text-blue-800{% endif %}">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                {% if category == 'success' %}
+                                    <i class="fas fa-check-circle"></i>
+                                {% elif category == 'error' %}
+                                    <i class="fas fa-exclamation-circle"></i>
+                                {% else %}
+                                    <i class="fas fa-info-circle"></i>
+                                {% endif %}
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm font-medium">
+                                    {{ message }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Pomodoro Timer (positioned fixed at bottom right) -->
+        <div id="pomodoro-container" class="fixed bottom-4 right-4 w-72 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 z-50 border border-gray-200 dark:border-gray-700">
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="font-medium text-gray-900 dark:text-white">Pomodoro Timer</h3>
+                <button id="toggle-pomodoro" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+                    <i class="fas fa-window-minimize"></i>
+                </button>
+            </div>
+            <div class="text-center">
+                <div id="pomodoro-timer" class="text-3xl font-bold text-indigo-600 dark:text-indigo-400">25:00</div>
+                <div id="pomodoro-status" class="text-sm text-gray-500 dark:text-gray-400 mb-3">Ready to start</div>
+                <div class="flex justify-center space-x-2">
+                    <button id="start-pomodoro" class="px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700 text-sm">
+                        <i class="fas fa-play mr-1"></i> Start
+                    </button>
+                    <button id="pause-pomodoro" class="px-3 py-1 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-sm hidden">
+                        <i class="fas fa-pause mr-1"></i> Pause
+                    </button>
+                    <button id="reset-pomodoro" class="px-3 py-1 bg-white border border-gray-300 text-gray-700 rounded hover:bg-gray-50 text-sm">
+                        <i class="fas fa-redo mr-1"></i> Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-theme-secondary border-t border-theme mt-8">
+        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+            <p class="text-center text-sm text-theme-secondary">
+                &copy; {{ now.year }} Study Tracker. All rights reserved.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Theme Toggle Script -->
+    <script>
+        // Check for saved user preference, if any, on load and apply it
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            localStorage.theme = 'dark';
+        } else {
+            document.documentElement.classList.remove('dark');
+            localStorage.theme = 'light';
+        }
+
+        // Toggle theme on button click
+        document.getElementById('theme-toggle').addEventListener('click', function() {
+            if (localStorage.theme === 'dark') {
+                document.documentElement.classList.remove('dark');
+                localStorage.theme = 'light';
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.theme = 'dark';
+            }
+        });
+
+        // Mobile menu toggle
+        document.querySelector('[aria-controls="mobile-menu"]').addEventListener('click', function() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        });
+
+        // User menu toggle
+        const userMenuButton = document.getElementById('user-menu-button');
+        if (userMenuButton) {
+            userMenuButton.addEventListener('click', function() {
+                document.getElementById('user-menu').classList.toggle('hidden');
+            });
+        }
+    </script>
+    
+    <!-- Load Pomodoro script -->
+    <script src="{{ url_for('static', filename='js/pomodoro.js') }}"></script>
+    
+    <!-- Load any page-specific scripts -->
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

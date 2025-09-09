@@ -1,0 +1,396 @@
+{% extends "base.html" %}
+
+{% block title %}My Study Sessions - Study Tracker{% endblock %}
+
+{% block content %}
+<div class="py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="md:flex md:items-center md:justify-between mb-8">
+            <div class="flex-1 min-w-0">
+                <h1 class="text-2xl font-bold leading-7 text-theme sm:text-3xl sm:truncate">
+                    My Study Sessions
+                </h1>
+                <p class="mt-1 text-sm text-theme-secondary">
+                    View and manage your study history.
+                </p>
+            </div>
+            <div class="mt-4 flex space-x-3 md:mt-0">
+                <a href="{{ url_for('study.add_session') }}" class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    <i class="fas fa-plus mr-2"></i> Add Session
+                </a>
+                <a href="{{ url_for('study.export_sessions') }}" class="inline-flex items-center px-4 py-2 border border-theme-border rounded-md shadow-sm text-sm font-medium text-theme bg-theme-secondary hover:bg-opacity-80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    <i class="fas fa-file-export mr-2"></i> Export
+                </a>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-theme-secondary shadow overflow-hidden sm:rounded-lg mb-6 border border-theme-border">
+            <div class="px-4 py-5 sm:px-6">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+                    <div class="flex-1 max-w-md">
+                        <label for="search" class="sr-only">Search</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-search text-theme-secondary"></i>
+                            </div>
+                            <input type="text" id="search" name="search" class="block w-full pl-10 pr-3 py-2 border border-theme-border rounded-md leading-5 bg-theme-secondary placeholder-theme-secondary focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="Search sessions...">
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div>
+                            <label for="subject-filter" class="block text-sm font-medium text-theme">Subject</label>
+                            <select id="subject-filter" name="subject-filter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-theme-border focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md bg-theme-secondary text-theme">
+                                <option class="bg-theme-secondary">All Subjects</option>
+                                {% for subject in subjects %}
+                                <option class="bg-theme-secondary">{{ subject }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="date-filter" class="block text-sm font-medium text-theme">Date Range</label>
+                            <select id="date-filter" name="date-filter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-theme-border focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md bg-theme-secondary text-theme">
+                                <option class="bg-theme-secondary">All Time</option>
+                                <option class="bg-theme-secondary">Today</option>
+                                <option class="bg-theme-secondary">This Week</option>
+                                <option class="bg-theme-secondary">This Month</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-3 mb-8">
+            <div class="bg-theme-secondary overflow-hidden shadow rounded-lg border border-theme-border">
+                <div class="px-4 py-5 sm:p-6">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 bg-indigo-500 rounded-md p-3">
+                            <i class="fas fa-clock text-white"></i>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-theme-secondary truncate">
+                                    Total Study Time
+                                </dt>
+                                <dd class="flex items-baseline">
+                                    <div class="text-2xl font-semibold text-theme">
+                                        {{ "%.1f"|format(total_hours) }} hours
+                                    </div>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-theme-secondary overflow-hidden shadow rounded-lg border border-theme-border">
+                <div class="px-4 py-5 sm:p-6">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 bg-green-500 rounded-md p-3">
+                            <i class="fas fa-check-circle text-white"></i>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-theme-secondary truncate">
+                                    Total Sessions
+                                </dt>
+                                <dd class="flex items-baseline">
+                                    <div class="text-2xl font-semibold text-theme">
+                                        {{ total_sessions }}
+                                    </div>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-theme-secondary overflow-hidden shadow rounded-lg border border-theme-border">
+                <div class="px-4 py-5 sm:p-6">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 bg-yellow-500 rounded-md p-3">
+                            <i class="fas fa-star text-white"></i>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-theme-secondary truncate">
+                                    Average Focus
+                                </dt>
+                                <dd class="flex items-baseline">
+                                    <div class="text-2xl font-semibold text-theme">
+                                        {{ "%.1f"|format(avg_focus|default(0, true)) }}/5
+                                    </div>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sessions Table -->
+        <div class="bg-theme-secondary shadow overflow-hidden sm:rounded-lg border border-theme-border">
+            <div class="px-4 py-5 sm:px-6 border-b border-theme-border">
+                <h3 class="text-lg leading-6 font-medium text-theme">
+                    Study Session History
+                </h3>
+                <p class="mt-1 max-w-2xl text-sm text-theme-secondary">
+                    All your recorded study sessions
+                </p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-theme-border">
+                    <thead class="bg-theme-secondary">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-theme-secondary uppercase tracking-wider">
+                                Date
+                            </th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-theme-secondary uppercase tracking-wider">
+                                Subject
+                            </th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-theme-secondary uppercase tracking-wider">
+                                Duration
+                            </th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-theme-secondary uppercase tracking-wider">
+                                Mood
+                            </th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-theme-secondary uppercase tracking-wider">
+                                Focus Level
+                            </th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-theme-secondary uppercase tracking-wider">
+                                Distractions
+                            </th>
+                            <th scope="col" class="relative px-6 py-3">
+                                <span class="sr-only">Actions</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-theme-secondary divide-y divide-theme-border">
+                        {% if sessions.items %}
+                            {% for session in sessions.items %}
+                            <tr class="hover:bg-opacity-80 transition-colors duration-200">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm font-medium text-theme">
+                                        {{ session.date.strftime('%b %d, %Y') }}
+                                    </div>
+                                    <div class="text-xs text-theme-secondary">
+                                        {{ session.start_time.strftime('%#I:%M %p') }} - {{ session.end_time.strftime('%#I:%M %p') }}
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm font-medium text-theme">
+                                        {{ session.subject }}
+                                    </div>
+                                    {% if session.notes %}
+                                    <div class="text-xs text-theme-secondary truncate max-w-xs">
+                                        {{ session.notes }}
+                                    </div>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200">
+                                        {{ "%.1f"|format(session.duration) }} hours
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    {% if session.mood %}
+                                    <span class="px-2 inline-flex items-center text-xs leading-5 font-semibold rounded-full 
+                                        {% if session.mood in ['happy', 'focused', 'energetic'] %}
+                                            bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200
+                                        {% elif session.mood in ['tired', 'stressed'] %}
+                                            bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200
+                                        {% else %}
+                                            bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200
+                                        {% endif %}">
+                                        {% if session.mood == 'happy' %}😊
+                                        {% elif session.mood == 'focused' %}🎯
+                                        {% elif session.mood == 'tired' %}😴
+                                        {% elif session.mood == 'stressed' %}😫
+                                        {% elif session.mood == 'energetic' %}⚡
+                                        {% else %}😐{% endif %}
+                                        {{ session.mood|title }}
+                                    </span>
+                                    {% else %}
+                                    <span class="text-xs text-theme-secondary">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    {% if session.focus_level %}
+                                    <div class="flex items-center">
+                                        <div class="w-16 bg-gray-200 rounded-full h-2 mr-2 dark:bg-gray-700">
+                                            <div class="bg-indigo-600 h-2 rounded-full" style="width: {{ session.focus_level * 20 }}%"></div>
+                                        </div>
+                                        <span class="text-sm text-theme">{{ session.focus_level }}/5</span>
+                                    </div>
+                                    {% else %}
+                                    <span class="text-xs text-theme-secondary">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    {% if session.distractions is not none %}
+                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
+                                        {% if session.distractions == 0 %}
+                                            bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200
+                                        {% elif session.distractions <= 3 %}
+                                            bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200
+                                        {% else %}
+                                            bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200
+                                        {% endif %}">
+                                        {{ session.distractions }}
+                                    </span>
+                                    {% else %}
+                                    <span class="text-xs text-theme-secondary">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <div class="flex justify-end space-x-3">
+                                        <a href="#" class="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <form action="{{ url_for('study.delete_session', session_id=session.id) }}" method="POST" class="inline">
+                                            <button type="submit" class="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300" 
+                                                    onclick="return confirm('Are you sure you want to delete this session?')">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="px-6 py-4 text-center text-sm text-theme-secondary">
+                                    No study sessions found. <a href="{{ url_for('study.add_session') }}" class="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300">Add your first session</a>.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+            {% if sessions.pages > 1 %}
+            <div class="bg-theme-secondary px-4 py-3 flex items-center justify-between border-t border-theme-border sm:px-6">
+                <div class="flex-1 flex justify-between sm:hidden">
+                    {% if sessions.has_prev %}
+                    <a href="{{ url_for('study.view_sessions', page=sessions.prev_num) }}" class="relative inline-flex items-center px-4 py-2 border border-theme-border text-sm font-medium rounded-md text-theme bg-theme-secondary hover:bg-opacity-80">
+                        Previous
+                    </a>
+                    {% endif %}
+                    {% if sessions.has_next %}
+                    <a href="{{ url_for('study.view_sessions', page=sessions.next_num) }}" class="ml-3 relative inline-flex items-center px-4 py-2 border border-theme-border text-sm font-medium rounded-md text-theme bg-theme-secondary hover:bg-opacity-80">
+                        Next
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                    <div>
+                        <p class="text-sm text-theme-secondary">
+                            Showing <span class="font-medium">{{ sessions.first }}</span> to <span class="font-medium">{{ sessions.last }}</span> of <span class="font-medium">{{ sessions.total }}</span> results
+                        </p>
+                    </div>
+                    <div>
+                        <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                            {% if sessions.has_prev %}
+                            <a href="{{ url_for('study.view_sessions', page=sessions.prev_num) }}" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-theme-border bg-theme-secondary text-sm font-medium text-theme hover:bg-opacity-80">
+                                <span class="sr-only">Previous</span>
+                                <i class="fas fa-chevron-left h-5 w-5"></i>
+                            </a>
+                            {% endif %}
+                            
+                            {% for page_num in sessions.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                                {% if page_num %}
+                                    {% if sessions.page == page_num %}
+                                    <a href="{{ url_for('study.view_sessions', page=page_num) }}" class="z-10 bg-indigo-50 border-indigo-500 text-indigo-600 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                        {{ page_num }}
+                                    </a>
+                                    {% else %}
+                                    <a href="{{ url_for('study.view_sessions', page=page_num) }}" class="bg-theme-secondary border-theme-border text-theme hover:bg-opacity-80 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                        {{ page_num }}
+                                    </a>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="relative inline-flex items-center px-4 py-2 border border-theme-border bg-theme-secondary text-sm font-medium text-theme-secondary">
+                                        ...
+                                    </span>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if sessions.has_next %}
+                            <a href="{{ url_for('study.view_sessions', page=sessions.next_num) }}" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-theme-border bg-theme-secondary text-sm font-medium text-theme hover:bg-opacity-80">
+                                <span class="sr-only">Next</span>
+                                <i class="fas fa-chevron-right h-5 w-5"></i>
+                            </a>
+                            {% endif %}
+                        </nav>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Search functionality
+        const searchInput = document.getElementById('search');
+        const subjectFilter = document.getElementById('subject-filter');
+        const dateFilter = document.getElementById('date-filter');
+        const rows = document.querySelectorAll('tbody tr');
+
+        function applyFilters() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const selectedSubject = subjectFilter.value;
+            const selectedDate = dateFilter.value;
+
+            rows.forEach(row => {
+                const subject = row.querySelector('td:nth-child(2)').textContent.toLowerCase();
+                const date = row.querySelector('td:first-child').textContent.toLowerCase();
+                const matchesSearch = subject.includes(searchTerm) || 
+                                   row.textContent.toLowerCase().includes(searchTerm);
+                const matchesSubject = selectedSubject === 'All Subjects' || 
+                                     subject.includes(selectedSubject.toLowerCase());
+                const matchesDate = selectedDate === 'All Time' || 
+                                  (selectedDate === 'Today' && isToday(date)) ||
+                                  (selectedDate === 'This Week' && isThisWeek(date)) ||
+                                  (selectedDate === 'This Month' && isThisMonth(date));
+
+                if (matchesSearch && matchesSubject && matchesDate) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        // Helper functions for date filtering
+        function isToday(dateString) {
+            const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            return dateString.toLowerCase().includes(today.toLowerCase());
+        }
+
+        function isThisWeek(dateString) {
+            // Implementation for this week check
+            // This is a simplified version - you might want to implement a more accurate check
+            const weekAgo = new Date();
+            weekAgo.setDate(weekAgo.getDate() - 7);
+            const sessionDate = new Date(dateString);
+            return sessionDate >= weekAgo;
+        }
+
+        function isThisMonth(dateString) {
+            const now = new Date();
+            const sessionDate = new Date(dateString);
+            return sessionDate.getMonth() === now.getMonth() && 
+                   sessionDate.getFullYear() === now.getFullYear();
+        }
+
+        // Event listeners
+        searchInput.addEventListener('input', applyFilters);
+        subjectFilter.addEventListener('change', applyFilters);
+        dateFilter.addEventListener('change', applyFilters);
+    });
+</script>
+{% endblock %}

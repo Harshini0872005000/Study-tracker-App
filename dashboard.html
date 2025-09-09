@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Study Tracker{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <!-- Welcome Section -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">Welcome back, {{ current_user.username }}!</h1>
+        <p class="text-gray-600">Here's your study overview</p>
+    </div>
+
+    <!-- Stats Cards -->
+    {% if analytics.status == 'success' %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-gray-500 text-sm font-medium">Total Study Time</h3>
+            <p class="text-3xl font-bold text-indigo-600">{{ "%.1f"|format(analytics.total_hours) }} <span class="text-lg">hours</span></p>
+            <p class="text-sm text-gray-500 mt-1">Last 30 days</p>
+        </div>
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-gray-500 text-sm font-medium">Average Daily</h3>
+            <p class="text-3xl font-bold text-indigo-600">{{ "%.1f"|format(analytics.avg_hours_per_day) }} <span class="text-lg">hours/day</span></p>
+            <p class="text-sm text-gray-500 mt-1">Consistency is key!</p>
+        </div>
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-gray-500 text-sm font-medium">Sessions</h3>
+            <p class="text-3xl font-bold text-indigo-600">{{ analytics.sessions_count }}</p>
+            <p class="text-sm text-gray-500 mt-1">Total sessions</p>
+        </div>
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-gray-500 text-sm font-medium">Focus Level</h3>
+            <p class="text-3xl font-bold text-indigo-600">
+                {{ analytics.average_focus or 'N/A' }}
+                {% if analytics.average_focus %}<span class="text-lg">/ 5</span>{% endif %}
+            </p>
+            <p class="text-sm text-gray-500 mt-1">Average focus</p>
+        </div>
+    </div>
+
+    <!-- Insights Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <!-- Subject Distribution -->
+        <div class="lg:col-span-2 bg-white rounded-lg shadow p-6">
+            <h2 class="text-xl font-semibold mb-4">Subject Distribution</h2>
+            <div class="h-64">
+                <canvas id="subjectChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Quick Insights -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <h2 class="text-xl font-semibold mb-4">Quick Insights</h2>
+            <div class="space-y-4">
+                {% for insight in analytics.insights %}
+                <div class="flex items-start">
+                    <div class="flex-shrink-0 h-5 w-5 text-indigo-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <p class="ml-3 text-sm text-gray-700">{{ insight }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-white rounded-lg shadow p-8 text-center">
+        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+        </svg>
+        <h3 class="mt-2 text-lg font-medium text-gray-900">No study data yet</h3>
+        <p class="mt-1 text-gray-500">Start tracking your study sessions to see insights and analytics.</p>
+        <div class="mt-6">
+            <a href="{{ url_for('study.schedule_session') }}" class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                <svg class="-ml-1 mr-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd" />
+                </svg>
+                Add Study Session
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Sessions -->
+    <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+        <div class="px-4 py-5 sm:px-6 border-b border-gray-200">
+            <h3 class="text-lg leading-6 font-medium text-gray-900">Recent Study Sessions</h3>
+        </div>
+        <div class="bg-white overflow-hidden">
+            {% if recent_sessions %}
+            <ul class="divide-y divide-gray-200">
+                {% for session in recent_sessions %}
+                <li class="px-6 py-4 hover:bg-gray-50">
+                    <div class="flex items-center justify-between">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-indigo-600 truncate">{{ session.subject }}</p>
+                            <p class="text-sm text-gray-500">
+                                {{ session.date.strftime('%b %d, %Y') }}
+                                {% if session.start_time and session.end_time %}
+                                • {{ session.start_time.strftime('%#I:%M %p') }} - {{ session.end_time.strftime('%#I:%M %p') }}
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="ml-4 flex-shrink-0">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                {{ "%.1f"|format(session.duration) }} hours
+                            </span>
+                        </div>
+                    </div>
+                    {% if session.notes %}
+                    <p class="mt-1 text-sm text-gray-600 truncate">{{ session.notes }}</p>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="px-6 py-12 text-center">
+                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+                <h3 class="mt-2 text-sm font-medium text-gray-900">No sessions</h3>
+                <p class="mt-1 text-sm text-gray-500">Get started by adding your first study session.</p>
+                <div class="mt-6">
+                    <a href="{{ url_for('study.schedule_session') }}" class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        <svg class="-ml-1 mr-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd" />
+                        </svg>
+                        Add Session
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if analytics.status == 'success' and subject_data %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Subject Distribution Chart
+    const ctx = document.getElementById('subjectChart').getContext('2d');
+    const subjectData = {{ subject_data|tojson|safe }};
+    
+    const labels = subjectData.map(item => item.subject);
+    const data = subjectData.map(item => item.hours);
+    
+    // Generate colors based on number of subjects
+    const backgroundColors = [
+        'rgba(79, 70, 229, 0.8)',
+        'rgba(99, 102, 241, 0.8)',
+        'rgba(129, 140, 248, 0.8)',
+        'rgba(165, 180, 252, 0.8)',
+        'rgba(199, 210, 254, 0.8)'
+    ];
+    
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: data,
+                backgroundColor: backgroundColors.slice(0, labels.length),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.label || '';
+                            if (label) {
+                                label += ': ';
+                            }
+                            label += context.raw + ' hours';
+                            return label;
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

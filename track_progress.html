@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Track Progress</title>
+</head>
+<body>
+    <h1>Track Your Progress</h1>
+    <form method="post">
+        <label for="subject">Subject:</label>
+        <input type="text" id="subject" name="subject"><br><br>
+        <label for="progress">Progress:</label>
+        <input type="text" id="progress" name="progress"><br><br>
+        <button type="submit">Submit</button>
+    </form>
+    <a href="{{ url_for('main.home') }}">Back to Home</a>
+</body>
+</html>
